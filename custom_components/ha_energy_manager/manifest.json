@@ -1,0 +1,11 @@
+{
+  "domain": "ha_energy_manager",
+  "name": "HA Energy Manager",
+  "codeowners": ["@bltDefender"],
+  "config_flow": true,
+  "documentation": "https://github.com/bltDefender/ha-energy-manager-engine",
+  "integration_type": "hub",
+  "iot_class": "local_polling",
+  "requirements": ["PyYAML>=6.0.1"],
+  "version": "0.1.0"
+}

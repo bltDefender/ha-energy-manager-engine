@@ -1,0 +1,88 @@
+# HA Energy Manager – Vehicle Rules Package
+# Version: 1.0.0
+# Author: ha-energy-manager
+#
+# Vehicle-specific charging rules.
+# Loaded in addition to the standard rules package.
+
+name: "Vehicle Rules"
+version: "1.0.0"
+author: "ha-energy-manager"
+description: >
+  Vehicle-specific rules for EV charging optimisation including partial
+  PV surplus charging, minimum-current fallback and SoC-reached handling.
+
+rules:
+
+  - name: "vehicle_target_soc_reached"
+    version: "1.0.0"
+    description: >
+      Stop charging when the vehicle has reached its target SoC.
+    priority: 90
+    conditions:
+      - field: "vehicle_connected"
+        operator: "=="
+        value: true
+      - field: "vehicle_energy_needed_kwh"
+        operator: "<="
+        value: 0.1
+    result:
+      wallbox_mode: "stop"
+    reason: >
+      Fahrzeug hat Ziel-SoC erreicht – Laden wird gestoppt.
+    author: "ha-energy-manager"
+    enabled: true
+    tags: ["vehicle", "soc", "stop"]
+
+  - name: "vehicle_not_connected"
+    version: "1.0.0"
+    description: >
+      Stop wallbox when vehicle is not connected.
+    priority: 92
+    conditions:
+      - field: "vehicle_available"
+        operator: "=="
+        value: true
+      - field: "vehicle_connected"
+        operator: "=="
+        value: false
+    result:
+      wallbox_mode: "stop"
+    reason: >
+      Kein Fahrzeug verbunden – Wallbox inaktiv.
+    author: "ha-energy-manager"
+    enabled: true
+    tags: ["vehicle", "wallbox", "stop"]
+
+  - name: "vehicle_partial_pv_min_current"
+    version: "1.0.0"
+    description: >
+      Charge the vehicle at minimum current (6 A) when PV generation is
+      positive but not sufficient for full surplus charging.  Avoids
+      complete interruption of charging when clouds briefly reduce output.
+    priority: 45
+    conditions:
+      - field: "vehicle_connected"
+        operator: "=="
+        value: true
+      - field: "vehicle_ready_to_charge"
+        operator: "=="
+        value: true
+      - field: "vehicle_energy_needed_kwh"
+        operator: ">"
+        value: 0.5
+      - field: "pv_power_w"
+        operator: ">"
+        value: 500
+      - field: "remaining_pv_energy_kwh"
+        operator: ">"
+        value: 0.5
+    result:
+      wallbox_mode: "charge"
+      wallbox_current_a: 6.0
+    reason: >
+      Teilweise PV-Erzeugung: Fahrzeug wird mit Mindeststrom (6 A) geladen,
+      um Ladevorgänge nicht unnötig zu unterbrechen.
+    author: "ha-energy-manager"
+    enabled: true
+    tags: ["vehicle", "pv", "partial", "hysteresis"]
