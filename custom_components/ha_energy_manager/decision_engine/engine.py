@@ -151,7 +151,11 @@ class DecisionEngine:
         mode_str = actions.get("battery_mode", "idle")
         power_kw_str = actions.get("battery_power_kw", "auto")
 
-        mode = BatteryMode(mode_str) if mode_str in BatteryMode._value2member_map_ else BatteryMode.IDLE
+        try:
+            mode = BatteryMode(mode_str)
+        except ValueError:
+            _LOGGER.warning("Unknown battery_mode value '%s', defaulting to IDLE", mode_str)
+            mode = BatteryMode.IDLE
 
         bat = sensor_data.battery
         if power_kw_str == "auto":

@@ -26,19 +26,21 @@ rules:
   - name: "ensure_house_supply"
     version: "1.0.0"
     description: >
-      Always ensure the house load is covered. Stop any active loads that
-      would risk an overload if grid import reaches its limit.
+      Safety: trigger when grid import approaches the configured maximum.
+      Stop battery charging to reduce total grid import.
+      TODO: Enable once per-entry max_import_w is tracked as a context field.
     priority: 95
     conditions:
       - field: "grid_import_w"
         operator: ">="
-        field_ref: "grid_import_w"  # always true – this rule always fires
-        # TODO: replace with a grid-overload condition once max_import is tracked
+        value: 10000
+        # TODO: replace literal 10000 with field_ref: "grid_max_import_w" once that
+        # field is added to the context builder.
     result:
       battery_mode: "idle"
-    reason: "Hausversorgung wird sichergestellt."
+    reason: "Netzbezug nähert sich dem Maximum – Hausakku-Laden wird pausiert."
     author: "ha-energy-manager"
-    enabled: false  # placeholder – enable when overload detection is implemented
+    enabled: false  # placeholder – enable when max_import context field is available
     tags: ["safety", "house", "grid"]
 
   # ── Battery priority mode (priority 80–89) ──────────────────────────────────

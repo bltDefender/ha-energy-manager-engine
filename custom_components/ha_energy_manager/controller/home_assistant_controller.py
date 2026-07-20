@@ -170,9 +170,13 @@ class HomeAssistantController:
         errors: list[str],
         description: str,
     ) -> None:
-        """Call a HA service, retrying up to ``_MAX_RETRIES`` times on failure."""
+        """Call a HA service, retrying up to ``_MAX_RETRIES`` times on failure.
+
+        Total attempts = 1 initial + _MAX_RETRIES retries.
+        """
         domain, service_name = service.split(".", 1)
-        for attempt in range(1, _MAX_RETRIES + 2):
+        total_attempts = _MAX_RETRIES + 1
+        for attempt in range(total_attempts):
             try:
                 await self._hass.services.async_call(
                     domain, service_name, service_data, blocking=True
@@ -181,15 +185,17 @@ class HomeAssistantController:
                 _LOGGER.debug("Service call succeeded: %s", description)
                 return
             except Exception as exc:  # noqa: BLE001
-                if attempt <= _MAX_RETRIES:
+                if attempt < _MAX_RETRIES:
                     _LOGGER.warning(
                         "Service call '%s' failed (attempt %d/%d): %s – retrying",
                         service,
-                        attempt,
-                        _MAX_RETRIES + 1,
+                        attempt + 1,
+                        total_attempts,
                         exc,
                     )
                 else:
-                    error_msg = f"Service call '{service}' failed after {attempt} attempts: {exc}"
+                    error_msg = (
+                        f"Service call '{service}' failed after {total_attempts} attempt(s): {exc}"
+                    )
                     _LOGGER.error(error_msg)
                     errors.append(error_msg)

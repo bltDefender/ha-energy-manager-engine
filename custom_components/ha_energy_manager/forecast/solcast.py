@@ -56,7 +56,7 @@ class SolcastForecastProvider:
             f"{_BASE_URL}/rooftop_sites/{self._resource_id}"
             "/forecasts?format=json&hours=24"
         )
-        headers = {"Authorization": f"******"}
+        headers = {"Authorization": f"Bearer {self._api_key}"}
 
         try:
             async with self._session.get(url, headers=headers) as response:

@@ -119,11 +119,25 @@ class ForecastSolarProvider:
         if remaining_kwh_raw is not None:
             remaining_kwh = float(remaining_kwh_raw) / 1000.0
         else:
-            remaining_kwh = sum(
-                p.power_w / 1000.0
-                for p in time_series
-                if p.timestamp >= now
-            )
+            # Estimate remaining energy from the power time series.
+            # Forecast.Solar returns data at variable intervals; compute
+            # the interval for each consecutive pair of points and use 1h
+            # as a safe fallback when fewer than two future points exist.
+            future_points = [p for p in time_series if p.timestamp >= now]
+            if len(future_points) >= 2:
+                remaining_kwh = 0.0
+                for i, point in enumerate(future_points[:-1]):
+                    next_point = future_points[i + 1]
+                    interval_h = (
+                        next_point.timestamp - point.timestamp
+                    ).total_seconds() / 3600.0
+                    remaining_kwh += point.power_w / 1000.0 * interval_h
+            else:
+                # Only one future point – assume a 1-hour interval
+                remaining_kwh = sum(
+                    p.power_w / 1000.0 * 1.0
+                    for p in future_points
+                )
 
         return PVForecast(
             remaining_today_kwh=remaining_kwh,
