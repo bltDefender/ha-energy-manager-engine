@@ -81,7 +81,9 @@ _NUMBER_SELECTOR = selector.NumberSelector(
 def _schema_basic(defaults: dict[str, Any]) -> vol.Schema:
     return vol.Schema(
         {
-            vol.Required("name", default=defaults.get("name", "HA Energy Manager")): str,
+            vol.Required("name", default=defaults.get("name", "HA Energy Manager")): selector.TextSelector(
+                selector.TextSelectorConfig()
+            ),
             vol.Required(
                 CONF_UPDATE_INTERVAL,
                 default=defaults.get(CONF_UPDATE_INTERVAL, DEFAULT_SCAN_INTERVAL),
@@ -258,11 +260,11 @@ def _schema_forecast(defaults: dict[str, Any]) -> vol.Schema:
             vol.Optional(
                 CONF_SOLCAST_API_KEY,
                 default=defaults.get(CONF_SOLCAST_API_KEY, ""),
-            ): str,
+            ): selector.TextSelector(selector.TextSelectorConfig()),
             vol.Optional(
                 CONF_SOLCAST_RESOURCE_ID,
                 default=defaults.get(CONF_SOLCAST_RESOURCE_ID, ""),
-            ): str,
+            ): selector.TextSelector(selector.TextSelectorConfig()),
             vol.Optional(
                 CONF_FORECAST_SOLAR_LAT,
                 default=defaults.get(CONF_FORECAST_SOLAR_LAT, 0.0),
