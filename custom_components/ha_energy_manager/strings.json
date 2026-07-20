@@ -1,0 +1,90 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "HA Energy Manager – Basic Settings",
+        "description": "Configure the basic settings for the Energy Manager integration.",
+        "data": {
+          "name": "Integration name",
+          "update_interval": "Update interval (seconds)"
+        }
+      },
+      "sensors": {
+        "title": "HA Energy Manager – Sensor Configuration",
+        "description": "Assign Home Assistant sensor entities to the integration. Entity IDs are never hard-coded.",
+        "data": {
+          "pv_power_entity": "PV power sensor (W)",
+          "pv_energy_today_entity": "PV energy today sensor (kWh)",
+          "grid_import_entity": "Grid import power sensor (W)",
+          "grid_export_entity": "Grid export power sensor (W)",
+          "grid_price_entity": "Electricity price sensor (€/kWh)",
+          "house_consumption_entity": "House consumption sensor (W)"
+        }
+      },
+      "battery": {
+        "title": "HA Energy Manager – Battery Configuration",
+        "description": "Optional: configure your home battery storage.",
+        "data": {
+          "battery_soc_entity": "Battery SoC sensor (%)",
+          "battery_capacity_kwh": "Battery capacity (kWh)",
+          "battery_max_charge_kw": "Max charge power (kW)",
+          "battery_max_discharge_kw": "Max discharge power (kW)",
+          "battery_efficiency": "Round-trip efficiency (0–1)",
+          "battery_min_reserve_percent": "Minimum reserve SoC (%)"
+        }
+      },
+      "vehicle": {
+        "title": "HA Energy Manager – EV / Wallbox Configuration",
+        "description": "Optional: configure your electric vehicle and wallbox.",
+        "data": {
+          "vehicle_connected_entity": "Vehicle connected sensor",
+          "vehicle_soc_entity": "Vehicle SoC sensor (%)",
+          "vehicle_target_soc_entity": "Vehicle target SoC sensor (%)",
+          "vehicle_capacity_kwh": "Vehicle battery capacity (kWh)",
+          "vehicle_max_current_a": "Max charge current (A)",
+          "vehicle_min_current_a": "Min charge current (A)",
+          "vehicle_phases": "Preferred charge phases",
+          "wallbox_switch_entity": "Wallbox enable/disable switch",
+          "wallbox_current_entity": "Wallbox current control entity"
+        }
+      },
+      "forecast": {
+        "title": "HA Energy Manager – Forecast Provider",
+        "description": "Select a PV forecast provider. Leave on 'none' to operate without forecast.",
+        "data": {
+          "forecast_provider": "Forecast provider",
+          "solcast_api_key": "Solcast API key",
+          "solcast_resource_id": "Solcast resource ID",
+          "forecast_solar_lat": "Latitude",
+          "forecast_solar_lon": "Longitude",
+          "forecast_solar_dec": "Panel declination (°)",
+          "forecast_solar_az": "Panel azimuth (°)",
+          "forecast_solar_kwp": "Peak power (kWp)"
+        }
+      },
+      "advanced": {
+        "title": "HA Energy Manager – Advanced Settings",
+        "description": "Controller type and initial operating mode.",
+        "data": {
+          "controller_type": "Controller type",
+          "operating_mode": "Initial operating mode"
+        }
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "HA Energy Manager – Update Sensors",
+        "data": {
+          "pv_power_entity": "PV power sensor (W)",
+          "pv_energy_today_entity": "PV energy today sensor (kWh)",
+          "grid_import_entity": "Grid import power sensor (W)",
+          "grid_export_entity": "Grid export power sensor (W)",
+          "grid_price_entity": "Electricity price sensor (€/kWh)",
+          "house_consumption_entity": "House consumption sensor (W)"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,308 @@
+# HA Energy Manager – Standard Rule Package
+# Version: 1.0.0
+# Author: ha-energy-manager
+#
+# This package contains the default rules for PV + battery + EV optimisation.
+# Rules are evaluated by the Rule Engine in descending priority order.
+# The Decision Engine uses only the results – it never hard-codes domain logic.
+#
+# Priority scale:
+#   90–100  Safety rules (house supply, grid limits)
+#   70–89   User-configured priorities
+#   50–69   Standard optimisation rules
+#   1–49    Low-priority / fallback rules
+
+name: "Standard Rules"
+version: "1.0.0"
+author: "ha-energy-manager"
+description: >
+  Standard rule package for PV surplus optimisation, battery management,
+  dynamic tariff optimisation and EV charging.
+
+rules:
+
+  # ── Safety rules (priority 90–100) ──────────────────────────────────────────
+
+  - name: "ensure_house_supply"
+    version: "1.0.0"
+    description: >
+      Always ensure the house load is covered. Stop any active loads that
+      would risk an overload if grid import reaches its limit.
+    priority: 95
+    conditions:
+      - field: "grid_import_w"
+        operator: ">="
+        field_ref: "grid_import_w"  # always true – this rule always fires
+        # TODO: replace with a grid-overload condition once max_import is tracked
+    result:
+      battery_mode: "idle"
+    reason: "Hausversorgung wird sichergestellt."
+    author: "ha-energy-manager"
+    enabled: false  # placeholder – enable when overload detection is implemented
+    tags: ["safety", "house", "grid"]
+
+  # ── Battery priority mode (priority 80–89) ──────────────────────────────────
+
+  - name: "battery_priority_charge"
+    version: "1.0.0"
+    description: >
+      In battery-priority mode, charge the battery with all available PV
+      surplus before allocating power to the wallbox.
+    priority: 85
+    conditions:
+      - field: "operating_mode"
+        operator: "=="
+        value: "battery_priority"
+      - field: "battery_available"
+        operator: "=="
+        value: true
+      - field: "battery_energy_needed_kwh"
+        operator: ">"
+        value: 0.1
+      - field: "remaining_pv_energy_kwh"
+        operator: ">"
+        value: 0.5
+    result:
+      battery_mode: "charge"
+      battery_power_kw: "auto"
+      wallbox_mode: "stop"
+    reason: >
+      Akkupriorität aktiv: Der Hausakku wird bevorzugt mit PV-Überschuss geladen.
+    author: "ha-energy-manager"
+    enabled: true
+    tags: ["battery", "pv", "priority"]
+
+  # ── Car priority mode (priority 80–89) ──────────────────────────────────────
+
+  - name: "car_priority_charge"
+    version: "1.0.0"
+    description: >
+      In car-priority mode, charge the vehicle with available PV surplus
+      before using energy for the battery.
+    priority: 85
+    conditions:
+      - field: "operating_mode"
+        operator: "=="
+        value: "car_priority"
+      - field: "vehicle_connected"
+        operator: "=="
+        value: true
+      - field: "vehicle_ready_to_charge"
+        operator: "=="
+        value: true
+      - field: "vehicle_energy_needed_kwh"
+        operator: ">"
+        value: 0.5
+    result:
+      wallbox_mode: "charge"
+      wallbox_current_a: "auto"
+      battery_mode: "idle"
+    reason: >
+      Fahrzeugpriorität aktiv: Das Fahrzeug wird bevorzugt mit PV-Überschuss geladen.
+    author: "ha-energy-manager"
+    enabled: true
+    tags: ["vehicle", "pv", "priority"]
+
+  # ── Departure mode (priority 80–89) ──────────────────────────────────────────
+
+  - name: "departure_mode_grid_charge"
+    version: "1.0.0"
+    description: >
+      In departure mode, allow grid charging if the vehicle cannot reach
+      its target SoC from PV alone before the departure time.
+    priority: 83
+    conditions:
+      - field: "operating_mode"
+        operator: "=="
+        value: "departure_mode"
+      - field: "vehicle_connected"
+        operator: "=="
+        value: true
+      - field: "vehicle_ready_to_charge"
+        operator: "=="
+        value: true
+      - field: "vehicle_energy_needed_kwh"
+        operator: ">"
+        value: 0.5
+      - field: "vehicle_departure_minutes"
+        operator: "<"
+        value: 240
+    result:
+      wallbox_mode: "charge"
+      wallbox_current_a: "auto"
+      battery_mode: "idle"
+    reason: >
+      Abfahrtsmodus: Fahrzeug muss vor der Abfahrtszeit geladen werden –
+      Netzladung wird zugelassen, um das Ziel-SoC zu erreichen.
+    author: "ha-energy-manager"
+    enabled: true
+    tags: ["vehicle", "departure", "grid"]
+
+  # ── Cost optimisation mode (priority 70–79) ─────────────────────────────────
+
+  - name: "cost_opt_cheap_grid_battery"
+    version: "1.0.0"
+    description: >
+      In cost-optimisation mode, charge the battery from the grid when
+      the current price is the minimum price in today's forecast window.
+    priority: 75
+    conditions:
+      - field: "operating_mode"
+        operator: "=="
+        value: "cost_optimization"
+      - field: "battery_available"
+        operator: "=="
+        value: true
+      - field: "battery_energy_needed_kwh"
+        operator: ">"
+        value: 0.5
+      - field: "current_price_per_kwh"
+        operator: "<="
+        field_ref: "min_price_today"
+    result:
+      battery_mode: "charge"
+      battery_power_kw: "auto"
+    reason: >
+      Kostenoptimierung: Aktueller Strompreis ist im Tagesminimum –
+      Hausakku wird günstig aus dem Netz geladen.
+    author: "ha-energy-manager"
+    enabled: true
+    tags: ["battery", "grid", "cost", "tariff"]
+
+  - name: "cost_opt_cheap_grid_vehicle"
+    version: "1.0.0"
+    description: >
+      In cost-optimisation mode, charge the vehicle from the grid when
+      the current price is at the minimum in today's forecast window.
+    priority: 74
+    conditions:
+      - field: "operating_mode"
+        operator: "=="
+        value: "cost_optimization"
+      - field: "vehicle_connected"
+        operator: "=="
+        value: true
+      - field: "vehicle_ready_to_charge"
+        operator: "=="
+        value: true
+      - field: "vehicle_energy_needed_kwh"
+        operator: ">"
+        value: 0.5
+      - field: "current_price_per_kwh"
+        operator: "<="
+        field_ref: "min_price_today"
+    result:
+      wallbox_mode: "charge"
+      wallbox_current_a: "auto"
+    reason: >
+      Kostenoptimierung: Aktueller Strompreis ist im Tagesminimum –
+      Fahrzeug wird günstig aus dem Netz geladen.
+    author: "ha-energy-manager"
+    enabled: true
+    tags: ["vehicle", "grid", "cost", "tariff"]
+
+  # ── Auto mode: PV surplus rules (priority 60–69) ────────────────────────────
+
+  - name: "pv_surplus_charge_vehicle"
+    version: "1.0.0"
+    description: >
+      In auto mode, charge the vehicle with PV surplus when connected and
+      the remaining PV energy is sufficient for the vehicle's needs.
+    priority: 65
+    conditions:
+      - field: "vehicle_connected"
+        operator: "=="
+        value: true
+      - field: "vehicle_ready_to_charge"
+        operator: "=="
+        value: true
+      - field: "vehicle_energy_needed_kwh"
+        operator: ">"
+        value: 0.0
+      - field: "remaining_pv_energy_kwh"
+        operator: ">="
+        field_ref: "vehicle_energy_needed_kwh"
+    result:
+      wallbox_mode: "charge"
+      wallbox_current_a: "auto"
+    reason: >
+      PV-Überschuss ausreichend: Fahrzeug wird mit Solarstrom geladen.
+    author: "ha-energy-manager"
+    enabled: true
+    tags: ["vehicle", "pv", "surplus", "auto"]
+
+  - name: "pv_surplus_charge_battery"
+    version: "1.0.0"
+    description: >
+      In auto mode, charge the battery with PV surplus when the battery
+      has capacity and PV generation exceeds house consumption.
+    priority: 60
+    conditions:
+      - field: "battery_available"
+        operator: "=="
+        value: true
+      - field: "battery_energy_needed_kwh"
+        operator: ">"
+        value: 0.1
+      - field: "grid_balance_w"
+        operator: ">"
+        value: 200
+    result:
+      battery_mode: "charge"
+      battery_power_kw: "auto"
+    reason: >
+      PV-Überschuss vorhanden: Hausakku wird geladen.
+    author: "ha-energy-manager"
+    enabled: true
+    tags: ["battery", "pv", "surplus", "auto"]
+
+  # ── Battery discharge to cover load (priority 50–59) ────────────────────────
+
+  - name: "battery_discharge_cover_load"
+    version: "1.0.0"
+    description: >
+      Discharge the battery to cover house load when there is no PV
+      generation and grid import would otherwise be required.
+    priority: 55
+    conditions:
+      - field: "battery_available"
+        operator: "=="
+        value: true
+      - field: "battery_energy_available_kwh"
+        operator: ">"
+        value: 0.5
+      - field: "grid_import_w"
+        operator: ">"
+        value: 100
+      - field: "pv_power_w"
+        operator: "<"
+        value: 100
+    result:
+      battery_mode: "discharge"
+      battery_power_kw: "auto"
+    reason: >
+      Hausakku entlädt, um Netzbezug zu vermeiden.
+    author: "ha-energy-manager"
+    enabled: true
+    tags: ["battery", "discharge", "grid", "auto"]
+
+  # ── Conservative / fallback rules (priority 1–20) ───────────────────────────
+
+  - name: "conservative_battery_idle"
+    version: "1.0.0"
+    description: >
+      In conservative mode or when forecast uncertainty is high, keep the
+      battery idle to preserve reserves.
+    priority: 15
+    conditions:
+      - field: "pv_forecast_uncertainty"
+        operator: ">="
+        value: 0.7
+    result:
+      battery_mode: "idle"
+      battery_power_kw: 0.0
+    reason: >
+      Prognosequalität zu gering – Hausakku bleibt im Leerlauf, um Reserven zu schonen.
+    author: "ha-energy-manager"
+    enabled: true
+    tags: ["battery", "conservative", "safety"]
